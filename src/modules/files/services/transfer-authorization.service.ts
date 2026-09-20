@@ -13,6 +13,7 @@ import {
 import { StorageConfiguration } from '../../../config/storage.config';
 import { TransferConfiguration } from '../../../config/transfer.config';
 import { IncomingFile } from '../domain/file-operations';
+import type { Request } from 'express';
 import {
   TransferAuthorizationResponse,
   TransferOperation,
@@ -40,6 +41,7 @@ export class TransferAuthorizationService {
   private readonly maxFileSizeBytes: number;
   private readonly allowedMimeTypes: Set<string>;
   private readonly publicBaseUrl: string;
+  private readonly publicBaseUrls: string[];
 
   constructor(
     @Inject(TRANSFER_AUTHORIZATION_REPOSITORY)
@@ -55,12 +57,16 @@ export class TransferAuthorizationService {
     this.allowedMimeTypes = new Set(
       storage.allowedMimeTypes.map((mimeType) => mimeType.toLowerCase()),
     );
-    this.publicBaseUrl = this.configuration.publicBaseUrl.replace(/\/+$/, '');
+    this.publicBaseUrls = (
+      this.configuration.publicBaseUrls ?? [this.configuration.publicBaseUrl]
+    ).map((url) => url.replace(/\/+$/, ''));
+    this.publicBaseUrl = this.publicBaseUrls[0];
   }
 
   async authorizeUpload(
     appIdValue: unknown,
     constraints: UploadAuthorizationConstraints,
+    request?: Request,
   ): Promise<TransferAuthorizationResponse> {
     this.requireEnabled();
     const appId = this.appContextService.requireAppId(appIdValue);
@@ -74,7 +80,7 @@ export class TransferAuthorizationService {
     });
     return this.persistAndCreateResponse(
       claims,
-      `${this.publicBaseUrl}/files/authorized-upload`,
+      `${this.resolvePublicBaseUrl(request)}/files/authorized-upload`,
       'POST',
     );
   }
@@ -82,6 +88,7 @@ export class TransferAuthorizationService {
   async authorizeDownload(
     appIdValue: unknown,
     fileId: string,
+    request?: Request,
   ): Promise<TransferAuthorizationResponse> {
     this.requireEnabled();
     const appId = this.appContextService.requireAppId(appIdValue);
@@ -91,7 +98,7 @@ export class TransferAuthorizationService {
     });
     return this.persistAndCreateResponse(
       claims,
-      `${this.publicBaseUrl}/files/${fileId}/authorized-download`,
+      `${this.resolvePublicBaseUrl(request)}/files/${fileId}/authorized-download`,
       'GET',
     );
   }
@@ -160,6 +167,19 @@ export class TransferAuthorizationService {
         ? { allowedMimeTypes: scope.allowedMimeTypes }
         : {}),
     };
+  }
+
+  private resolvePublicBaseUrl(request?: Request): string {
+    if (!request) {
+      return this.publicBaseUrl;
+    }
+
+    const requestOrigin = `${request.protocol}://${request.get('host')}`;
+    return (
+      this.publicBaseUrls.find(
+        (baseUrl) => new URL(baseUrl).origin === requestOrigin,
+      ) ?? this.publicBaseUrl
+    );
   }
 
   private async persistAndCreateResponse(

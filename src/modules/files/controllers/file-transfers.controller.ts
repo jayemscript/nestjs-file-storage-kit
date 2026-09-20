@@ -6,6 +6,7 @@ import {
   Headers,
   Param,
   Post,
+  Req,
   Res,
   StreamableFile,
   UploadedFile,
@@ -13,7 +14,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { RequireApiKey } from '../../../common/decorators/require-api-key.decorator';
 import { SkipResponseTransform } from '../../../common/decorators/skip-response-transform.decorator';
 import { ApiKeyGuard } from '../../../common/guards/api-key-guard';
@@ -39,8 +40,13 @@ export class FileTransfersController {
   authorizeUpload(
     @Headers('x-app-id') appId: string | undefined,
     @Body() request: CreateUploadAuthorizationDto,
+    @Req() httpRequest: Request,
   ) {
-    return this.transferAuthorizationService.authorizeUpload(appId, request);
+    return this.transferAuthorizationService.authorizeUpload(
+      appId,
+      request,
+      httpRequest,
+    );
   }
 
   @Post(':fileId/authorizations/download')
@@ -50,8 +56,13 @@ export class FileTransfersController {
   authorizeDownload(
     @Headers('x-app-id') appId: string | undefined,
     @Param('fileId') fileId: string,
+    @Req() httpRequest: Request,
   ) {
-    return this.transferAuthorizationService.authorizeDownload(appId, fileId);
+    return this.transferAuthorizationService.authorizeDownload(
+      appId,
+      fileId,
+      httpRequest,
+    );
   }
 
   @Post('authorized-upload')

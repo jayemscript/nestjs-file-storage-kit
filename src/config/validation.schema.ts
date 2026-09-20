@@ -124,12 +124,20 @@ export function validateEnvironment(
       errors.push('TRANSFER_TOKEN_SIGNING_KEY must be at least 32 characters');
     }
 
-    const publicUrl = environment.FILE_SERVICE_PUBLIC_URL;
-    if (typeof publicUrl !== 'string' || !isHttpUrl(publicUrl)) {
-      errors.push('FILE_SERVICE_PUBLIC_URL must be a valid HTTP or HTTPS URL');
+    const publicUrls =
+      typeof environment.FILE_SERVICE_PUBLIC_URL === 'string'
+        ? environment.FILE_SERVICE_PUBLIC_URL
+            .split(',')
+            .map((url) => url.trim())
+            .filter(Boolean)
+        : [];
+    if (publicUrls.length === 0 || publicUrls.some((url) => !isHttpUrl(url))) {
+      errors.push(
+        'FILE_SERVICE_PUBLIC_URL must contain valid HTTP or HTTPS URL(s)',
+      );
     } else if (
       environment.NODE_ENV === 'production' &&
-      !isHttpsUrl(publicUrl)
+      publicUrls.some((url) => !isHttpsUrl(url))
     ) {
       errors.push('FILE_SERVICE_PUBLIC_URL must use HTTPS in production');
     }
