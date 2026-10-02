@@ -6,7 +6,10 @@ export interface TransferConfiguration {
   publicBaseUrls?: string[];
   signingKey: string;
   tokenTtlSeconds: number;
+  /** Maximum authorized uploads per client IP in the configured window. */
   rateLimitMax: number;
+  /** Maximum authorized downloads per client IP in the configured window. */
+  downloadRateLimitMax?: number;
   rateLimitWindowSeconds: number;
 }
 
@@ -38,6 +41,10 @@ export default registerAs(
         300,
       ),
       rateLimitMax: positiveInteger(process.env.TRANSFER_RATE_LIMIT_MAX, 30),
+      downloadRateLimitMax: positiveInteger(
+        process.env.TRANSFER_DOWNLOAD_RATE_LIMIT_MAX,
+        100,
+      ),
       rateLimitWindowSeconds: positiveInteger(
         process.env.TRANSFER_RATE_LIMIT_WINDOW_SECONDS,
         60,

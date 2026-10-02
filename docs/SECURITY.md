@@ -16,7 +16,7 @@
 - Transfer token IDs are stored only as SHA-256 hashes and atomically consumed once in MongoDB.
 - Upload authorizations constrain size and MIME types; download authorizations bind one application and file ID.
 - Expired authorization records are cleaned through a MongoDB TTL index.
-- Direct transfer attempts have a configurable per-instance IP rate limit.
+- Direct transfers have configurable per-IP upload and download limits. Redis shares their counters across worker instances; local counters are used while Redis is unavailable.
 - Error responses do not expose database errors, OS errors, URIs, credentials, or absolute paths.
 
 ## Deployment responsibilities
@@ -30,6 +30,6 @@
 - Keep the local storage root outside publicly served directories and apply least-privilege filesystem permissions.
 - Configure realistic upload limits for available memory. The current local and S3 server-mediated flows buffer uploads; direct-to-S3 presigned transfers are a separate future workflow.
 - Add malware scanning/quarantine when accepting untrusted public uploads. Magic-byte validation is not malware detection.
-- Apply gateway rate limits and request timeouts. The built-in direct-transfer limiter is per process and does not replace a distributed gateway limit for multiple replicas.
+- Apply gateway rate limits and request timeouts. The built-in limiter shares counters through Redis when available; gateway limits still protect traffic before it reaches the worker.
 
 Never commit `.env`, `upload/`, Atlas credentials, admin keys, test data, or generated storage files.

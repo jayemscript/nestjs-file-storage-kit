@@ -10,6 +10,7 @@ import { FileTransfersController } from './controllers/file-transfers.controller
 import { PermanentDeleteGuard } from './guards/permanent-delete.guard';
 import { TransferRateLimitGuard } from './guards/transfer-rate-limit.guard';
 import { ZipArchiveService } from './presentation/zip-archive.service';
+import { RedisModule } from '../redis/redis.module';
 import { FILE_METADATA_REPOSITORY } from './repositories/file-metadata.repository.interface';
 import { MongooseFileMetadataRepository } from './repositories/mongoose-file-metadata.repository';
 import { MongooseTransferAuthorizationRepository } from './repositories/mongoose-transfer-authorization.repository';
@@ -31,6 +32,7 @@ import { TransferAuthorizationService } from './services/transfer-authorization.
 @Module({
   imports: [
     StorageModule,
+    RedisModule,
     MongooseModule.forFeature([
       { name: FileMetadataDocument.name, schema: FileMetadataSchema },
       {

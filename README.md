@@ -54,6 +54,6 @@ Integration and e2e tests use `MONGO_TEST_URI` when present, otherwise `MONGO_UR
 
 - Uploads are buffered in memory within configured file/count limits. Downloads are streamed.
 - `x-app-id` identifies the consuming application; it is not authentication.
-- Short-lived local transfer authorization is opt-in and uses a process-local rate limiter. Multi-replica deployments need a distributed gateway limit.
+- Short-lived transfer authorization is opt-in. Its per-IP limits use shared Redis counters when Redis is available and fall back to process-local counters during Redis outages. Uploads default to 30 requests and downloads to 100 requests per 60-second window.
 - The server-mediated transfer flow is used for both local and S3 storage. Direct browser-to-S3 presigned transfers are not implemented.
 - Files uploaded by the removed S3 proof of concept are not migrated because they have no MongoDB metadata.

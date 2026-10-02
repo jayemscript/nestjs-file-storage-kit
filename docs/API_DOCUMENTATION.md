@@ -97,8 +97,13 @@ TRANSFER_TOKEN_SIGNING_KEY=replace-with-at-least-32-random-characters
 TRANSFER_TOKEN_TTL_SECONDS=300
 FILE_SERVICE_PUBLIC_URL=https://files.example.com
 TRANSFER_RATE_LIMIT_MAX=30
+TRANSFER_DOWNLOAD_RATE_LIMIT_MAX=100
 TRANSFER_RATE_LIMIT_WINDOW_SECONDS=60
+REDIS_URL=redis://localhost:6379
+# REDIS_PASSWORD=optional-secret
 ```
+
+`TRANSFER_RATE_LIMIT_MAX` applies to authorized uploads. `TRANSFER_DOWNLOAD_RATE_LIMIT_MAX` applies to authorized downloads. Both use `TRANSFER_RATE_LIMIT_WINDOW_SECONDS`. When Redis is available, the limits are shared across file-media worker instances; during a Redis outage, each instance falls back to local counters.
 
 The BFF uses its permanent API key to create a single-use authorization. The browser then transfers bytes directly with this service using only the returned short-lived Bearer token.
 

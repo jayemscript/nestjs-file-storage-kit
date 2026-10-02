@@ -11,6 +11,7 @@ const POSITIVE_INTEGER_KEYS = [
   'MAX_BULK_TOTAL_SIZE_BYTES',
   'TRANSFER_TOKEN_TTL_SECONDS',
   'TRANSFER_RATE_LIMIT_MAX',
+  'TRANSFER_DOWNLOAD_RATE_LIMIT_MAX',
   'TRANSFER_RATE_LIMIT_WINDOW_SECONDS',
   'DELETED_FILE_RETENTION_DAYS',
   'FILE_PURGE_BATCH_SIZE',
@@ -107,6 +108,22 @@ export function validateEnvironment(
     errors.push('TRANSFER_AUTHORIZATION_ENABLED must be true or false');
   }
 
+  if (environment.REDIS_URL !== undefined) {
+    if (
+      typeof environment.REDIS_URL !== 'string' ||
+      !isRedisUrl(environment.REDIS_URL)
+    ) {
+      errors.push('REDIS_URL must be a valid redis:// or rediss:// URL');
+    }
+  }
+
+  if (
+    environment.REDIS_PASSWORD !== undefined &&
+    typeof environment.REDIS_PASSWORD !== 'string'
+  ) {
+    errors.push('REDIS_PASSWORD must be a string when provided');
+  }
+
   const purgeEnabledValue = environment.FILE_PURGE_ENABLED ?? 'false';
   if (
     typeof purgeEnabledValue !== 'string' ||
@@ -182,6 +199,15 @@ function isHttpUrl(value: string): boolean {
 function isHttpsUrl(value: string): boolean {
   try {
     return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function isRedisUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'redis:' || url.protocol === 'rediss:';
   } catch {
     return false;
   }
