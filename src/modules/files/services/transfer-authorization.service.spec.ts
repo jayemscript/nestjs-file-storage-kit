@@ -97,6 +97,43 @@ describe('TransferAuthorizationService', () => {
     });
   });
 
+  it('returns the configured client-facing URL when a service request arrives through localhost', async () => {
+    const clientFacingUrl = 'http://10.0.2.2:7007';
+    const configService = {
+      getOrThrow: jest.fn((key: string) =>
+        key === 'transfer'
+          ? {
+              ...transferConfiguration,
+              publicBaseUrl: clientFacingUrl,
+              publicBaseUrls: [clientFacingUrl],
+            }
+          : {
+              provider: 'local',
+              localRoot: './upload',
+              maxFileSizeBytes: 1024,
+              maxBulkFileCount: 2,
+              maxBulkTotalSizeBytes: 2048,
+              allowedMimeTypes: ['image/png', 'application/pdf'],
+              hardDeleteAdminKey: 'a-long-development-key',
+            },
+      ),
+    } as unknown as ConfigService;
+    const localService = new TransferAuthorizationService(
+      repository,
+      new AppContextService(),
+      filesService as unknown as FilesService,
+      configService,
+    );
+
+    const authorization = await localService.authorizeUpload(
+      'meal-guides-customer',
+      { maxSizeBytes: 512, allowedMimeTypes: ['image/png'] },
+      { protocol: 'http', get: () => 'localhost:7007' } as never,
+    );
+
+    expect(authorization.url).toBe(`${clientFacingUrl}/files/authorized-upload`);
+  });
+
   it('consumes an upload authorization exactly once', async () => {
     const authorization = await service.authorizeUpload('admin-portal', {});
     const token = authorization.headers.Authorization.replace('Bearer ', '');
